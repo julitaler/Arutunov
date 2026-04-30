@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система Приемная Комиссия</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        header { background: #4a6fa5; color: white; padding: 20px; text-align: center; border-radius: 10px; margin-bottom: 20px; }
+        .nav { display: flex; gap: 10px; justify-content: center; margin: 20px 0; }
+        .nav button { padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .nav button:hover { background: #5568d3; }
+        .section { display: none; background: white; padding: 30px; border-radius: 10px; margin-bottom: 20px; }
+        .section.active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button[type="button"] { background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-right: 10px; margin-bottom: 10px; }
+        button[type="button"]:hover { background: #218838; }
+        .faculty-card { padding: 15px; background: #f9f9f9; margin: 10px 0; border-radius: 5px; border-left: 4px solid #4a6fa5; }
+        .applicant-card { padding: 20px; background: #f9f9f9; margin: 15px 0; border-radius: 8px; border-left: 4px solid #ddd; }
+        .passed { background: #d4edda; border-left-color: #28a745; }
+        .not-passed { background: #f8d7da; border-left-color: #dc3545; }
+        .reserve { background: #fff3cd; border-left-color: #ffc107; }
+        .status-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-weight: bold; margin-top: 10px; font-size: 0.9em; }
+        .status-passed { background: #28a745; color: white; }
+        .status-not-passed { background: #dc3545; color: white; }
+        .status-reserve { background: #ffc107; color: #000; }
+        .alert { padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .score-form { margin-top: 30px; padding: 20px; background: #f0f8ff; border-radius: 8px; display: none; border: 2px solid #4a6fa5; }
+        h2 { color: #333; margin-bottom: 20px; border-bottom: 2px solid #4a6fa5; padding-bottom: 10px; }
+        h3 { margin: 25px 0 15px; color: #4a6fa5; }
+        small { color: #666; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Система Приемная Комиссия</h1>
+        <div class="nav">
+            <button onclick="showSection('faculties')">Факультеты</button>
+            <button onclick="showSection('applicants')">Абитуриенты</button>
+            <button onclick="showSection('admission')">Зачисление</button>
+        </div>
+    </header>
+
+    <!-- Факультеты -->
+    <div id="faculties" class="section active">
+        <h2>Управление факультетами</h2>
+        <div class="form-group">
+            <label>Название факультета</label>
+            <input type="text" id="facultyName" placeholder="Информатика">
+        </div>
+        <div class="form-group">
+            <label>План набора</label>
+            <input type="number" id="facultyPlan" min="1" placeholder="5">
+        </div>
+        <div class="form-group">
+            <label>Проходной балл (минимальный)</label>
+            <input type="number" id="passingScore" min="0" placeholder="150">
+            <small>Минимальная сумма баллов для участия в конкурсе</small>
+        </div>
+        <button type="button" onclick="addFaculty()">Добавить факультет</button>
+        <div id="facultiesList" style="margin-top: 30px;"></div>
+    </div>
+
+    <!-- Абитуриенты -->
+    <div id="applicants" class="section">
+        <h2>Регистрация абитуриента</h2>
+        <div class="form-group">
+            <label>ФИО</label>
+            <input type="text" id="applicantName" placeholder="Иванов Иван Иванович">
+        </div>
+        <div class="form-group">
+            <label>Балл аттестата (0-100)</label>
+            <input type="number" id="certificateScore" min="0" max="100" placeholder="85">
+        </div>
+        <div class="form-group">
+            <label>Факультет</label>
+            <select id="applicantFaculty"></select>
+        </div>
+        <button type="button" onclick="registerApplicant()">Зарегистрировать</button>
+
+        <!-- Форма для добавления баллов после регистрации -->
+        <div id="scoreFormSection" class="score-form">
+            <h3 style="color:#4a6fa5; margin-top:0;">Абитуриент зарегистрирован!</h3>
+            <p style="margin:10px 0;"><strong>ID:</strong> <span id="newApplicantId"></span></p>
+            <p style="color:#666; margin:10px 0;">Добавьте баллы ЕГЭ:</p>
+
+            <div class="form-group">
+                <label>Предмет 1</label>
+                <input type="text" id="subject1" placeholder="Математика">
+            </div>
+            <div class="form-group">
+                <label>Балл</label>
+                <input type="number" id="score1" min="0" max="100" placeholder="90">
+            </div>
+
+            <div class="form-group">
+                <label>Предмет 2 (необязательно)</label>
+                <input type="text" id="subject2" placeholder="Русский язык">
+            </div>
+            <div class="form-group">
+                <label>Балл</label>
+                <input type="number" id="score2" min="0" max="100" placeholder="85">
+            </div>
+
+            <div class="form-group">
+                <label>Предмет 3 (необязательно)</label>
+                <input type="text" id="subject3" placeholder="Физика">
+            </div>
+            <div class="form-group">
+                <label>Балл</label>
+                <input type="number" id="score3" min="0" max="100" placeholder="80">
+            </div>
+
+            <button type="button" onclick="addMultipleScores()" style="background:#4a6fa5;">Добавить все баллы</button>
+            <button type="button" onclick="closeScoreForm()" style="background:#6c757d;">Пропустить</button>
+        </div>
+
+        <!-- Для добавления баллов существующим абитуриентам -->
+        <h3>Добавить баллы существующему абитуриенту</h3>
+        <div class="form-group">
+            <label>Выберите абитуриента</label>
+            <select id="existingApplicantSelect"></select>
+        </div>
+        <div class="form-group">
+            <label>Предмет</label>
+            <input type="text" id="subjectName" placeholder="Информатика">
+        </div>
+        <div class="form-group">
+            <label>Балл (0-100)</label>
+            <input type="number" id="subjectScore" min="0" max="100" placeholder="95">
+        </div>
+        <button type="button" onclick="addScoreToExisting()">Добавить балл</button>
+    </div>
+
+    <!-- Зачисление -->
+    <div id="admission" class="section">
+        <h2>Зачисление</h2>
+        <div class="form-group">
+            <label>Выберите факультет</label>
+            <select id="finalizeFaculty"></select>
+        </div>
+        <button type="button" onclick="loadApplicantsForFaculty()">Показать абитуриентов</button>
+
+        <div id="applicantsForFaculty" style="margin-top: 30px;"></div>
+
+        <div style="margin-top: 30px; padding-top: 30px; border-top: 2px solid #ddd;">
+            <h3>Утверждение ведомости</h3>
+            <p style="color:#666; margin-bottom:15px;">После утверждения статусы абитуриентов будут обновлены согласно проходному баллу и плану набора</p>
+            <button type="button" onclick="finalizeAdmission()">Утвердить ведомость</button>
+            <div id="finalizeResult" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = 'api';
+    let currentApplicantId = null;
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+
+        if (id === 'faculties') loadFaculties();
+        if (id === 'applicants') { loadFacultiesForSelect(); loadApplicantsForScoreSelect(); }
+        if (id === 'admission') loadFacultiesForFinalize();
+    }
+
+    function closeScoreForm() {
+        document.getElementById('scoreFormSection').style.display = 'none';
+        for (let i = 1; i <= 3; i++) {
+            document.getElementById('subject' + i).value = '';
+            document.getElementById('score' + i).value = '';
+        }
+    }
+
+    async function loadFaculties() {
+        try {
+            const res = await fetch(API + '/faculties');
+            if (!res.ok) throw new Error('Ошибка: ' + res.status);
+            const data = await res.json();
+
+            const container = document.getElementById('facultiesList');
+            if (data.length === 0) {
+                container.innerHTML = '<p style="color:#666;padding:20px;">Нет факультетов</p>';
+            } else {
+                container.innerHTML = data.map(f =>
+                    '<div class="faculty-card">' +
+                    '<strong>' + f.name + '</strong><br>' +
+                    'План: ' + f.planSize + ' мест | ' +
+                    'Проходной балл: <strong>' + f.passingScore + '</strong> (ID: ' + f.id + ')' +
+                    '</div>'
+                ).join('');
+            }
+        } catch (e) {
+            alert('Ошибка загрузки: ' + e.message);
+        }
+    }
+
+    async function addFaculty() {
+        const name = document.getElementById('facultyName').value.trim();
+        const plan = document.getElementById('facultyPlan').value;
+        const passingScore = document.getElementById('passingScore').value;
+
+        if (!name || !plan || !passingScore) {
+            alert('Заполните все поля');
+            return;
+        }
+
+        try {
+            const url = API + '/faculties?name=' + encodeURIComponent(name) +
+                '&plan=' + plan + '&passingScore=' + passingScore;
+
+            const res = await fetch(url, { method: 'POST' });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Ошибка ' + res.status);
+            }
+
+            alert('Факультет "' + name + '" добавлен!');
+            document.getElementById('facultyName').value = '';
+            document.getElementById('facultyPlan').value = '';
+            document.getElementById('passingScore').value = '';
+            await loadFaculties();
+
+        } catch (e) {
+            alert('Ошибка: ' + e.message);
+        }
+    }
+
+    async function loadFacultiesForSelect() {
+        try {
+            const res = await fetch(API + '/faculties');
+            if (!res.ok) throw new Error('Ошибка');
+            const data = await res.json();
+
+            const select = document.getElementById('applicantFaculty');
+            select.innerHTML = '';
+
+            if (data.length === 0) {
+                select.innerHTML = '<option value="">Сначала создайте факультеты</option>';
+            } else {
+                data.forEach(f => {
+                    const option = document.createElement('option');
+                    option.value = f.id;
+                    option.textContent = f.name + ' (план: ' + f.planSize + ', проходной: ' + f.passingScore + ')';
+                    select.appendChild(option);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function registerApplicant() {
+        const fullName = document.getElementById('applicantName').value.trim();
+        const certScore = document.getElementById('certificateScore').value;
+        const facultyId = document.getElementById('applicantFaculty').value;
+
+        if (!fullName || !certScore || !facultyId) {
+            alert('Заполните все поля');
+            return;
+        }
+
+        try {
+            const res = await fetch(API + '/applicants', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    fullName: fullName,
+                    certificateScore: parseInt(certScore),
+                    facultyId: parseInt(facultyId)
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Ошибка ' + res.status);
+            }
+
+            const result = await res.json();
+            currentApplicantId = result.id;
+
+            document.getElementById('newApplicantId').textContent = result.id;
+            document.getElementById('scoreFormSection').style.display = 'block';
+
+            document.getElementById('applicantName').value = '';
+            document.getElementById('certificateScore').value = '';
+
+            await loadApplicantsForScoreSelect();
+
+        } catch (e) {
+            alert('Ошибка: ' + e.message);
+        }
+    }
+
+    async function addMultipleScores() {
+        if (!currentApplicantId) return;
+
+        const subjects = [
+            { name: document.getElementById('subject1').value.trim(), score: document.getElementById('score1').value },
+            { name: document.getElementById('subject2').value.trim(), score: document.getElementById('score2').value },
+            { name: document.getElementById('subject3').value.trim(), score: document.getElementById('score3').value }
+        ];
+
+        let added = 0;
+        for (const sub of subjects) {
+            if (sub.name && sub.score) {
+                try {
+                    await fetch(API + '/applicants/' + currentApplicantId + '/scores', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ subject: sub.name, score: parseInt(sub.score) })
+                    });
+                    added++;
+                } catch (e) {
+                    console.error('Error adding score:', e);
+                }
+            }
+        }
+
+        if (added > 0) {
+            alert('Добавлено баллов: ' + added);
+            closeScoreForm();
+        } else {
+            alert('Введите хотя бы один предмет и балл');
+        }
+    }
+
+    async function loadApplicantsForScoreSelect() {
+        try {
+            const res = await fetch(API + '/applicants/all');
+            if (!res.ok) throw new Error('Ошибка');
+            const data = await res.json();
+
+            const select = document.getElementById('existingApplicantSelect');
+            select.innerHTML = '';
+
+            if (data.length === 0) {
+                select.innerHTML = '<option value="">Нет абитуриентов</option>';
+            } else {
+                data.forEach(a => {
+                    const option = document.createElement('option');
+                    option.value = a.id;
+                    option.textContent = a.fullName + ' (ID: ' + a.id + ', балл: ' + (a.totalScore || 0) + ')';
+                    select.appendChild(option);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function addScoreToExisting() {
+        const id = document.getElementById('existingApplicantSelect').value;
+        const subject = document.getElementById('subjectName').value.trim();
+        const score = document.getElementById('subjectScore').value;
+
+        if (!id || !subject || !score) {
+            alert('Заполните все поля');
+            return;
+        }
+
+        try {
+            const res = await fetch(API + '/applicants/' + id + '/scores', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ subject: subject, score: parseInt(score) })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Ошибка ' + res.status);
+            }
+
+            alert('Балл добавлен!');
+            document.getElementById('subjectName').value = '';
+            document.getElementById('subjectScore').value = '';
+            await loadApplicantsForScoreSelect();
+
+        } catch (e) {
+            alert('Ошибка: ' + e.message);
+        }
+    }
+
+    async function loadFacultiesForFinalize() {
+        try {
+            const res = await fetch(API + '/faculties');
+            if (!res.ok) throw new Error('Ошибка');
+            const data = await res.json();
+
+            const select = document.getElementById('finalizeFaculty');
+            select.innerHTML = '';
+
+            if (data.length === 0) {
+                select.innerHTML = '<option value="">Сначала создайте факультеты</option>';
+            } else {
+                data.forEach(f => {
+                    const option = document.createElement('option');
+                    option.value = f.id;
+                    option.textContent = f.name + ' (план: ' + f.planSize + ', проходной: ' + f.passingScore + ')';
+                    select.appendChild(option);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    async function loadApplicantsForFaculty() {
+        const facultyId = document.getElementById('finalizeFaculty').value;
+        if (!facultyId) return;
+
+        try {
+            const res = await fetch(API + '/applicants/all');
+            if (!res.ok) throw new Error('Ошибка');
+            const applicants = await res.json();
+
+            const facultiesRes = await fetch(API + '/faculties');
+            const faculties = await facultiesRes.json();
+            const faculty = faculties.find(f => f.id == facultyId);
+
+            const container = document.getElementById('applicantsForFaculty');
+
+            const facultyApplicants = applicants.filter(a => a.faculty && a.faculty.id == facultyId);
+
+            if (facultyApplicants.length === 0) {
+                container.innerHTML = '<p style="color:#666;padding:20px;">Нет абитуриентов на этом факультете</p>';
+                return;
+            }
+
+            // Логика предварительного отбора
+            const passingScore = faculty.passingScore;
+            const planSize = faculty.planSize;
+
+            // Сортируем по убыванию баллов и фильтруем тех, кто набрал проходной
+            const sortedByScore = facultyApplicants
+                .filter(a => (a.totalScore || 0) >= passingScore)
+                .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+            // Берем только тех, кто влезает в план
+            const admittedIds = new Set(sortedByScore.slice(0, planSize).map(a => a.id));
+
+            let html = '<h3>Абитуриенты факультета "' + faculty.name + '"</h3>';
+            html += '<p style="color:#666;margin:10px 0;">Проходной балл: <strong>' + passingScore + '</strong> | План набора: <strong>' + planSize + '</strong> мест</p>';
+
+            // Показываем всех абитуриентов факультета с разметкой
+            facultyApplicants.sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0)).forEach(a => {
+                const totalScore = a.totalScore || 0;
+                const meetsScore = totalScore >= passingScore;
+                const willBeAdmitted = admittedIds.has(a.id);
+
+                let bgClass, badge;
+                if (willBeAdmitted) {
+                    bgClass = 'passed';
+                    badge = '<span class="status-badge status-passed">БУДЕТ ЗАЧИСЛЕН</span>';
+                } else if (meetsScore) {
+                    bgClass = 'reserve';
+                    badge = '<span class="status-badge status-reserve">РЕЗЕРВ (не хватило мест)</span>';
+                } else {
+                    bgClass = 'not-passed';
+                    badge = '<span class="status-badge status-not-passed">НЕ ПРОХОДИТ (ниже проходного)</span>';
+                }
+
+                html += '<div class="applicant-card ' + bgClass + '">' +
+                    '<strong>' + a.fullName + '</strong> (ID: ' + a.id + ')<br>' +
+                    'Балл аттестата: ' + (a.certificateScore || 0) + '<br>' +
+                    'Предметы ЕГЭ: ' + (a.examScores ? a.examScores.map(s => s.subject + ': ' + s.score).join(', ') : 'нет') + '<br>' +
+                    '<strong>Общий балл: ' + totalScore + '</strong> ' + badge +
+                    '</div>';
+            });
+
+            container.innerHTML = html;
+
+        } catch (e) {
+            alert('Ошибка: ' + e.message);
+        }
+    }
+
+    async function finalizeAdmission() {
+        const facultyId = document.getElementById('finalizeFaculty').value;
+
+        if (!facultyId) {
+            alert('Выберите факультет');
+            return;
+        }
+
+        if (!confirm('Подтвердите зачисление\n\nСтатусы абитуриентов будут обновлены согласно:\n- Проходному баллу факультета\n- Плану набора мест\n\nОтменить действие будет невозможно!')) return;
+
+        try {
+            const res = await fetch(API + '/admin/finalize/' + facultyId, { method: 'POST' });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || 'Ошибка ' + res.status);
+            }
+
+            const result = await res.json();
+
+            document.getElementById('finalizeResult').innerHTML =
+                '<div class="alert alert-success">' + result.message + '</div>';
+
+            alert(result.message);
+            loadApplicantsForFaculty();
+
+        } catch (e) {
+            alert('Ошибка: ' + e.message);
+        }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFaculties();
+    });
+</script>
+</body>
+</html>
