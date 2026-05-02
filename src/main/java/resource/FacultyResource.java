@@ -17,22 +17,10 @@ public class FacultyResource {
     }
 
     @POST
-    public Response create(
-            @QueryParam("name") String name,
-            @QueryParam("plan") int plan,
-            @QueryParam("passingScore") int passingScore) {
-
+    public Response create(@QueryParam("name") String name,
+                           @QueryParam("plan") int plan,
+                           @QueryParam("passingScore") int passingScore) {
         try {
-            if (name == null || name.trim().isEmpty()) {
-                return Response.status(400).entity("{\"error\":\"Название обязательно\"}").build();
-            }
-            if (plan < 1) {
-                return Response.status(400).entity("{\"error\":\"План должен быть > 0\"}").build();
-            }
-            if (passingScore < 0) {
-                return Response.status(400).entity("{\"error\":\"Проходной балл не может быть отрицательным\"}").build();
-            }
-
             Faculty f = service.createFaculty(name.trim(), plan, passingScore);
             return Response.status(201).entity(f).build();
         } catch (Exception e) {

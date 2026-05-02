@@ -3,7 +3,7 @@ package service;
 import entity.*;
 import jakarta.persistence.*;
 import java.util.*;
-import java.util.stream.Collectors;
+import java.util.stream.*;
 
 public class AdmissionService {
 
@@ -98,7 +98,6 @@ public class AdmissionService {
         }
     }
 
-    // ✅ ИСПРАВЛЕННЫЙ МЕТОД ЗАЧИСЛЕНИЯ
     public String finalizeAdmission(long facultyId) {
         EntityManager em = null;
         try {
@@ -108,7 +107,6 @@ public class AdmissionService {
             Faculty f = em.find(Faculty.class, facultyId);
             if (f == null) throw new IllegalArgumentException("Факультет не найден");
 
-            // 1. Получаем всех абитуриентов со статусом PENDING
             List<Applicant> candidates = em.createQuery(
                     "SELECT a FROM Applicant a WHERE a.faculty.id = :fid AND a.status = 'PENDING'",
                     Applicant.class).setParameter("fid", facultyId).getResultList();
@@ -117,25 +115,21 @@ public class AdmissionService {
             int plan = f.getPlanSize();
             List<Applicant> passed = new ArrayList<>();
 
-            // 2. ПЕРЕСЧИТЫВАЕМ баллы на сервере, чтобы избежать рассинхрона с БД
             for (Applicant a : candidates) {
                 int cert = a.getCertificateScore() != null ? a.getCertificateScore() : 0;
                 int examSum = a.getExamScores().stream().mapToInt(ExamScore::getScore).sum();
                 int total = cert + examSum;
-
-                a.setTotalScore(total); // Обновляем в сущности перед сохранением
+                a.setTotalScore(total);
 
                 if (total >= passingScore) {
                     passed.add(a);
                 }
             }
 
-            // 3. Сортируем по убыванию и оставляем только тех, кто влезает в план
             passed.sort((a1, a2) -> a2.getTotalScore().compareTo(a1.getTotalScore()));
             List<Applicant> admittedList = passed.stream().limit(plan).collect(Collectors.toList());
             Set<Long> admittedIds = admittedList.stream().map(Applicant::getId).collect(Collectors.toSet());
 
-            // 4. Обновляем статусы у ВСЕХ кандидатов
             int admittedCount = 0;
             StringBuilder names = new StringBuilder();
 
@@ -158,7 +152,6 @@ public class AdmissionService {
 
         } catch (Exception e) {
             if (em != null && em.getTransaction().isActive()) em.getTransaction().rollback();
-            e.printStackTrace();
             throw e;
         } finally {
             if (em != null && em.isOpen()) em.close();

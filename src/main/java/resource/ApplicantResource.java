@@ -14,21 +14,11 @@ public class ApplicantResource {
 
     @POST
     public Response register(ApplicantDTO dto) {
-        System.out.println("=== Registering applicant ===");
-        System.out.println("Name: " + dto.fullName);
-        System.out.println("Certificate: " + dto.certificateScore);
-        System.out.println("Faculty ID: " + dto.facultyId);
-
         try {
             Applicant a = service.registerApplicant(dto.fullName, dto.certificateScore, dto.facultyId);
-            System.out.println("Created applicant with ID: " + a.getId());
             return Response.status(201).entity(a).build();
         } catch (Exception e) {
-            System.err.println("Error registering: " + e.getMessage());
-            e.printStackTrace();
-            return Response.status(400)
-                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
-                    .build();
+            return Response.status(400).entity("{\"error\":\"" + e.getMessage() + "\"}").build();
         }
     }
 
@@ -39,9 +29,7 @@ public class ApplicantResource {
             service.addExamScore(id, dto.subject, dto.score);
             return Response.ok().build();
         } catch (Exception e) {
-            return Response.status(400)
-                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
-                    .build();
+            return Response.status(400).entity("{\"error\":\"" + e.getMessage() + "\"}").build();
         }
     }
 
